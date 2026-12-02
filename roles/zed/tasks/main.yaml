@@ -1,0 +1,15 @@
+---
+- name: Check for existing install
+  command: "{{ ansible_env.HOME }}/.local/bin/zed --version"
+  register: zed_installed
+  failed_when: false
+  changed_when: false
+
+# Installs to ~/.local/zed.app with a ~/.local/bin/zed symlink and a desktop entry; Zed then updates itself
+- name: Install Zed
+  shell: curl -f https://zed.dev/install.sh | sh
+  when: zed_installed.rc != 0 or force_install
+
+- name: Check installed version
+  command: "{{ ansible_env.HOME }}/.local/bin/zed --version"
+  changed_when: false
