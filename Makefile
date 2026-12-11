@@ -55,8 +55,9 @@ endif
 
 .PHONY: install
 install: ~/.ssh/id_rsa install.lock $(BW_DEPS)
+# pipx (>= 1.19.3) refuses venvs under group-writable dirs when NSS uses sss (pypa/pipx#2734): Ubuntu's umask 002 creates them
 # MAKEFLAGS leaks to child builds (e.g. jemalloc's make) and its bare `r` (--no-builtin-rules) is read as a target
-	env -u MAKEFLAGS ansible-playbook machine.yaml $(BECOME_ARGS) --verbose $(ARGS)
+	umask 022 && env -u MAKEFLAGS ansible-playbook machine.yaml $(BECOME_ARGS) --verbose $(ARGS)
 	@$(call log_success,Done! You may need to restart the computer to make sure everything works as expected)
 
 ~/.ssh/id_rsa:
@@ -82,7 +83,7 @@ do-update:
 	~/dotfiles/bootstrap.sh --force
 	@$(call log,Update python deps)
 	~/.local/pipx-venv/bin/pip install --upgrade pipx
-	pipx upgrade-all --include-injected
+	umask 022 && pipx upgrade-all --include-injected
 	@$(call log,Update system)
 	if which dnf > /dev/null 2>&1; then sudo dnf upgrade --refresh -y; fi
 	if which apt > /dev/null 2>&1; then sudo apt update -y && sudo apt upgrade -y --autoremove --purge; fi
@@ -140,8 +141,9 @@ install.lock:
 	@~/.local/pipx-venv/bin/pip install --upgrade pipx
 	@mkdir -p ~/.local/bin
 	@ln -sf ~/.local/pipx-venv/bin/pipx ~/.local/bin/pipx
+# pipx (>= 1.19.3) refuses venvs under group-writable dirs when NSS uses sss (pypa/pipx#2734): Ubuntu's umask 002 creates them
 	@$(call log,Install Ansible)
-	@pipx install --include-deps ansible
-	@pipx inject --include-apps ansible jmespath
+	@umask 022 && pipx install --include-deps ansible
+	@umask 022 && pipx inject --include-apps ansible jmespath
 # Success! let's create the lock file not to run this step again
 	@touch $@
